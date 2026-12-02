@@ -1,0 +1,17 @@
+name: food_delivery_dw
+version: "1.0.0"
+config-version: 2
+profile: food_delivery_dw
+
+model-paths: ["models"]
+snapshot-paths: ["snapshots"]
+test-paths: ["tests"]
+
+models:
+  food_delivery_dw:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
+    marts:
+      +materialized: table

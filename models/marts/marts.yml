@@ -1,0 +1,98 @@
+version: 2
+
+models:
+  - name: dim_customer
+    description: >
+      Type 2 on loyalty_tier, zip_code, city and state. One row per customer version
+      (200 rows until something changes).
+    columns:
+      - name: customer_key
+        description: >
+          Surrogate key (dbt_scd_id, an MD5 hash). The fact joins here. If two versions
+          shared a key, each of that customer's order lines would match both, and their
+          sales_value would count twice in every tier and state total.
+        tests:
+          - unique
+      - name: customer_id
+        description: >
+          Only one version per customer may be current. Two current rows mean the date
+          ranges overlap, so new orders from that customer would join to both and double.
+        tests:
+          - unique:
+              config:
+                where: "is_current"
+      - name: loyalty_tier
+        description: >
+          The tier is a Type 2 column. A misspelled value ('gold') would open a fake new
+          version and create a fourth tier group. My Milestone 2 tier comparison (Query 4)
+          would then split Gold customers across two groups.
+        tests:
+          - accepted_values:
+              values: ['Bronze', 'Silver', 'Gold']
+
+  - name: dim_restaurant
+    description: >
+      Type 2 on commission_rate. One row per restaurant version (40 restaurants; 41 and 42
+      are left out).
+    columns:
+      - name: restaurant_key
+        description: >
+          Surrogate key (dbt_scd_id) for one version. A shared key would let one order line
+          match two commission rates, doubling its commission_earned.
+        tests:
+          - unique
+      - name: cuisine
+        description: >
+          Restaurant 42 spells Sushi as 'sushi' and is left out on purpose. If it came back,
+          Sushi would split into two groups in every cuisine report. This list is the ten
+          cuisines the 40 real restaurants use.
+        tests:
+          - accepted_values:
+              values: ['BBQ', 'Burgers', 'Indian', 'Mexican', 'Pizza', 'Ramen', 'Salads', 'Sushi', 'Thai', 'Vegan']
+
+  - name: dim_item
+    description: Type 1. One row per menu item (214 rows).
+
+  - name: dim_driver
+    description: Type 1. One row per driver (30 rows), with the city they deliver in most.
+
+  - name: dim_date
+    description: One row per day for 2024 and 2025. The key is the date itself.
+
+  - name: fct_order_items
+    description: Grain is one menu item on one customer order (4,988 rows).
+    columns:
+      - name: order_item_key
+        description: >
+          MD5 of order_id and item_id, which is the grain. In the raw data, 23 pairs appear
+          twice. If the pair rule in int_order_items broke, those lines would come out twice
+          and inflate sales_value, and this test would be the first to fail.
+        tests:
+          - unique
+      - name: customer_key
+        description: >
+          Picked by order date from dim_customer's versions. A NULL means the order date fell
+          outside every version's range. That line would vanish from tier and state reports
+          without any error.
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_customer')
+              field: customer_key
+      - name: restaurant_key
+        description: >
+          Picked by order date from dim_restaurant's versions. A NULL means the order has no
+          commission rate. Its commission_earned would then be NULL and drop out of commission
+          totals.
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_restaurant')
+              field: restaurant_key
+      - name: tip_share
+        description: >
+          Custom test: the shares on each order must add back up to the tip in stg_orders.
+          If a line were lost or doubled after the split, tips by driver or by payment method
+          would drift away from what customers actually gave, and no total would show it.
+        tests:
+          - tip_shares_add_up

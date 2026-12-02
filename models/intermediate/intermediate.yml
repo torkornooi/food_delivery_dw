@@ -1,0 +1,28 @@
+version: 2
+
+models:
+  - name: int_order_items
+    description: >
+      One row per order and item (4,988 rows). The lower row of each repeated pair is kept,
+      quantity 99 becomes NULL, and each line gets an equal share of the order's tip.
+    columns:
+      - name: sales_value
+        description: >
+          Custom test: sales_value must equal quantity x unit_price. The pair rule takes the
+          MIN of quantity and the MIN of line_total separately. That's only safe because the
+          lower quantity always sits on the row with the lower total. If a price ever differed
+          between the two rows, a line would mix one row's quantity with the other row's
+          total, and every sales figure built on it would be wrong.
+        tests:
+          - amount_matches_quantity
+
+  - name: int_customer_history
+    description: One row per customer version. Tier and address from snap_customers, the rest from staging.
+
+  - name: int_restaurant_history
+    description: >
+      One row per restaurant version. The rate comes from snap_restaurants and the rest from
+      staging. Restaurants without a menu (41 and 42) are left out.
+
+  - name: int_driver_cities
+    description: One row per driver, with the city they deliver in most.

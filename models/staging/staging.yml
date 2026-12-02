@@ -1,0 +1,63 @@
+version: 2
+
+sources:
+  - name: raw
+    description: The five raw food delivery tables in the final_project dataset.
+    schema: final_project
+    tables:
+      - name: fp_customers
+      - name: fp_drivers
+      - name: fp_menu_items
+      - name: fp_orders
+      - name: fp_restaurants
+
+models:
+  - name: stg_customers
+    description: One row per customer (200 rows).
+    columns:
+      - name: customer_id
+        description: >
+          The key snap_customers tracks (the snapshot reads the same rows through the source).
+          If an id appeared twice, the snapshot would hold two current versions of one
+          customer. Every order from that customer would then join twice, doubling their
+          sales_value in tier and state reports.
+        tests:
+          - unique
+
+  - name: stg_restaurants
+    description: One row per restaurant (42 rows). Names trimmed, rates cast to NUMERIC.
+    columns:
+      - name: restaurant_id
+        description: >
+          The key snap_restaurants tracks. A repeated id would give one restaurant two current
+          commission rates. Each of its order lines would come out twice, and its
+          commission_earned would double.
+        tests:
+          - unique
+
+  - name: stg_drivers
+    description: One row per driver (30 rows).
+
+  - name: stg_menu_items
+    description: One row per menu item (214 rows).
+
+  - name: stg_orders
+    description: >
+      One row per stored order line (5,011 rows). Status and payment method lowercased,
+      money cast to NUMERIC. Nothing is merged or removed here.
+    columns:
+      - name: order_status
+        description: >
+          fp_orders spells two statuses five ways. Every sales figure filters on 'delivered',
+          so a capital letter slipping through would quietly drop rows. In Milestone 1, a
+          filter on 'Delivered' found 1,190 rows and missed 3,237.
+        tests:
+          - accepted_values:
+              values: ['delivered', 'cancelled']
+      - name: payment_method
+        description: >
+          In Milestone 1, 'paypal' and 'PayPal' showed up as two different methods. A new
+          spelling would split one method into two rows in any report by payment method.
+        tests:
+          - accepted_values:
+              values: ['card', 'paypal', 'apple_pay']
