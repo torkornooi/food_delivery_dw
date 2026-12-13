@@ -172,7 +172,7 @@ erDiagram
 
 | Dimension | Rows | Key | Gives |
 |---|---|---|---|
-| `dim_customer` | 200, one per version | `dbt_scd_id` (MD5) | who ordered, where they lived and their tier at the time |
+| `dim_customer` | 201, one per version (Jack Stone has two) | `dbt_scd_id` (MD5) | who ordered, where they lived and their tier at the time |
 | `dim_restaurant` | 40, one per version | `dbt_scd_id` (MD5) | who cooked it and the commission rate on the order date |
 | `dim_item` | 214 | MD5 of `item_id` | what was ordered |
 | `dim_driver` | 30 | MD5 of `driver_id` | who delivered it, on what vehicle, in which city |
