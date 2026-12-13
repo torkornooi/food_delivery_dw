@@ -263,7 +263,6 @@ flowchart LR
 `dim_date` is generated from a date range and has no parents. The Power BI node is not a dbt model. It shows where the marts go.
 
 ![dbt lineage graph from dbt docs](images/lineage.png)
-<!-- Screenshot: dbt docs lineage graph (the full DAG). Save it as images/lineage.png -->
 
 ## 6. Testing strategy
 
@@ -293,7 +292,6 @@ The two custom tests are in `tests/generic/`. Each test's reason is written next
 **Checking the dashboard.** `analyses/dashboard_checks.sql` rebuilds every number on the dashboard in plain SQL. If Power BI and the SQL disagree, the DAX is wrong, not the star.
 
 ![dbt test result, PASS=16](images/dbt_test.png)
-<!-- Screenshot: the dbt test run showing PASS=16. Save it as images/dbt_test.png -->
 
 ## 7. Dashboard
 
@@ -304,7 +302,6 @@ The two custom tests are in `tests/generic/`. Each test's reason is written next
 **Model.** Five many-to-one relationships from the dimensions to `fct_order_items`, single direction: `order_date_key` to `dim_date[date_key]`, and each `*_key` to the same column in its dimension.
 
 ![Power BI model view](images/model_view.png)
-<!-- Screenshot: Power BI Model view showing the star. Save it as images/model_view.png -->
 
 **Measures (DAX)**
 
@@ -336,7 +333,6 @@ Platform Average = CALCULATE ( [Commission per Customer], REMOVEFILTERS ( dim_cu
 **Refreshing.** After a new `dbt run`, open the file and click **Home > Refresh**.
 
 ![Dashboard](dashboard/dashboard.png)
-<!-- Screenshot: the full dashboard page with no slicer selected. Save it as dashboard/dashboard.png -->
 
 ## 8. Assumptions and limitations
 
