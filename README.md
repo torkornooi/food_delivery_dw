@@ -312,10 +312,10 @@ Commission Earned = CALCULATE ( SUM ( fct_order_items[commission_earned] ), fct_
 Tips = CALCULATE ( SUM ( fct_order_items[tip_share] ), fct_order_items[order_status] = "delivered" )
 Customers = CALCULATE ( DISTINCTCOUNT ( dim_customer[customer_id] ), fct_order_items[order_status] = "delivered", CROSSFILTER ( fct_order_items[customer_key], dim_customer[customer_key], BOTH ) )
 Commission per Customer = DIVIDE ( [Commission Earned], [Customers] )
-Platform Average = CALCULATE ( [Commission per Customer], REMOVEFILTERS ( dim_customer[loyalty_tier], dim_customer[tier_order] ) )
+Platform Average = CALCULATE ( [Commission per Customer], REMOVEFILTERS ( dim_customer[loyalty_tier] ) )
 ```
 
-`Customers` counts people, not versions, and only those with a delivered order in the current filter. `Platform Average` divides all commission by all customers, so it is not an average of the three tier averages. `tier_order` is a calculated column (Bronze 1, Silver 2, Gold 3) used only to sort the tier axis.
+`Customers` counts people, not versions, and only those with a delivered order in the current filter. `Platform Average` divides all commission by all customers, so it is not an average of the three tier averages. The tier bars are sorted by value, highest first.
 
 **Views**
 
@@ -351,7 +351,7 @@ Platform Average = CALCULATE ( [Commission per Customer], REMOVEFILTERS ( dim_cu
 
 ## 9. Setup: run it yourself
 
-You need a Google account with a Google Cloud project (the free BigQuery sandbox is enough), a dbt Cloud account (the free Developer plan is enough; dbt Cloud is now called the dbt platform), and Power BI Desktop on Windows if you want to open the dashboard.
+You need a Google account with a Google Cloud project (the free BigQuery sandbox is enough for one full build; step 6 needs billing turned on), a dbt Cloud account (the free Developer plan is enough; dbt Cloud is now called the dbt platform), and Power BI Desktop on Windows if you want to open the dashboard.
 
 **Step 1. Get the code.**
 
@@ -433,7 +433,7 @@ UNION ALL SELECT 'dim_date', COUNT(*) FROM fp_dw.dim_date;
 UPDATE final_project.fp_customers SET loyalty_tier = 'Gold' WHERE customer_id = 47;
 ```
 
-Then run `dbt snapshot` and `dbt run` again, and query `fp_dw.dim_customer WHERE customer_id = 47`. You should see a closed Silver row and a current Gold row. This changes your source table for good, so do it in a test project.
+Then run `dbt snapshot` and `dbt run` again, and query `fp_dw.dim_customer WHERE customer_id = 47`. You should see a closed Silver row and a current Gold row. This changes your source table for good, so do it in a test project with billing turned on: the sandbox blocks `UPDATE`, and the second `dbt snapshot` runs a `MERGE`, which it blocks too.
 
 **Step 7. Open the dashboard.** Open `dashboard/delivery_dashboard.pbix`. The data is saved inside, so it works straight away. To point it at your own project: **Home > Transform data**, select a query, open **Advanced Editor**, replace my project ID with yours, repeat for all six queries, then **Close & Apply** and **Refresh**.
 
